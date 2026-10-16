@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+
+    <link rel="stylesheet" href="popup.css">
+    <link rel="stylesheet" href="assets/discordInvite/discordInvite.css" />
+    <script src="assets/discordInvite/discordInvite.js"></script>
+    <script src="popup.js" type="module" defer></script>
+</head>
+
+<body class="min-w-[25.5rem] max-w-[34rem] m-auto shadow-lg">
+
+
+    <header class="flex items-center justify-between flex-wrap bg-theme p-6 text-center">
+        <div class="flex items-center flex-shrink-0 text-white mr-6 gap-1">
+            <img id="rovalkImage" class="w-8 h-8" />
+            <span class="font-semibold text-xl tracking-tight">RoValk</span>
+    </header>
+
+    <div class="tabs flex-nowrap">
+        <a id="tab-1-button" class="tab tab-bordered tab-active">Options</a>
+
+        <a id="tab-3-button" class="tab tab-bordered">Connect</a>
+    </div>
+
+    <div class="window p-4" id="window-1">
+
+    </div>
+
+
+    <div class="window p-4 text-[#333333]" id="window-2" style="display:none">
+
+
+        <div class="mb-3 border p-2">
+            <span class="text-base mb-2">Join our community Discord server and Roblox group for announcements, events,
+                and more:</span>
+            <div class="mt-3" id="discordInviteBox"></div>
+            <hr class="m-2">
+            </hr>
+
+            <a class="flex justify-center hover:shadow transition-shadow" href="https://www.roblox.com/groups/15511376" target="_blank"><span class="self-center ml-5 text-2xl">Join our Roblox group:</span><img class="m-auto w-20 h-20"
+
+
+                    id="robloxGroupImage"></img></a>
+        </div>
+        <div class="mb-3 border p-2">
+            <a href="https://chrome.google.com/webstore/detail/oifhhghkjjhnhonfghmdmkjbomnhblbf/reviews" target="_blank"
+                rel="noreferrer">
+                <button type="button"
+                    class="text-white bg-theme hover:bg-[#420BA1] transition-colors focus:ring-4 focus:outline-none focus:ring-gray-100 font-medium rounded-lg text-base px-2 py-2.5 text-center inline-flex items-center">
+
+                    <img id="chromeWebStoreImage"
+                        class="object-cover p-1 h-8 w-8 mr-1 text-xl rounded-t-lg md:rounded-none md:rounded-l-lg"
+                        alt="chrome web store"></img>
+                    <p>Give us a review on the Chrome Web Store</p>
+                </button>
+            </a>
+        </div>
+        <div class="mb-3 border p-2">
+            <p class="mb-2  text-base">
+                We have server fees to pay for, which is why it is much appreciated if you support the
+                project by donating:
+            </p>
+            <div class="flex justify-center">
+
+                <a href="https://www.buymeacoffee.com/rovalk" target="_blank"><img class="hover:brightness-90 transition-all rounded-3xl" id="buyUsACoffeeImage" /></a>
+
+            </div>
+        </div>
+        <div class="mb-3 border p-2">
+            <p class="mb-2 text-base">
+                Check out our website:
+            </p>
+            <a href="https://rovalk.com" target="blank"
+                class="text-6xl text-center text-theme hover:underline">RoValk.com</a>
+        </div>
+    </div>
+</body>
+
+</html>

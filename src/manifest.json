@@ -1,0 +1,92 @@
+{
+  "manifest_version": 3,
+  "name": "RoValk - The Roblox Trading Addon",
+  "version": "3.6.1",
+  "description": "The ultimate companion for Roblox traders, with numerous tools to improve the efficiency and profitability of trading limited items.",
+  "short_name": "RoValk",
+  "permissions": [
+    "storage",
+    "alarms"
+  ],
+  "optional_permissions": [
+    "notifications"
+  ],
+  "icons": {
+    "16": "assets/icons/logo16.png",
+    "32": "assets/icons/logo32.png",
+    "48": "assets/icons/logo48.png",
+    "128": "assets/icons/logo128.png"
+  },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*.roblox.com/trades*",
+        "https://*.roblox.com/*/trades*",
+        "https://*.roblox.com/users/*/trade*",
+        "https://*.roblox.com/*/users/*/trade*"
+      ],
+      "run_at": "document_idle",
+      "js": [
+        "csTrade.js"
+      ]
+    },
+    {
+      "matches": [
+        "https://*.roblox.com/catalog/*",
+        "https://*.roblox.com/*/catalog/*",
+        "https://*.roblox.com/catalog*",
+        "https://*.roblox.com/*/catalog*",
+        "https://*.roblox.com/bundles/*",
+        "https://*.roblox.com/*/bundles/*",
+        "https://*.roblox.com/bundles*",
+        "https://*.roblox.com/*/bundles*"
+      ],
+      "run_at": "document_idle",
+      "js": [
+        "csCatalog.js"
+      ]
+    },
+    {
+      "matches": [
+        "https://*.roblox.com/users/*/profile*",
+        "https://*.roblox.com/*/users/*/profile*",
+        "https://*.roblox.com/users/*/inventory*",
+        "https://*.roblox.com/*/users/*/inventory*"
+      ],
+      "run_at": "document_idle",
+      "js": [
+        "csUserProfile.js"
+      ]
+    }
+  ],
+  "options_ui": {
+    "page": "popup.html",
+    "open_in_tab": false
+  },
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "assets/*",
+        "assets/icons/*",
+        "assets/roliBadges/*",
+        "elements/*",
+        "scripts/initTooltips.js",
+        "scripts/addTradeIdToRow.js"
+      ],
+      "matches": [
+        "https://*.roblox.com/*"
+      ]
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html"
+  },
+  "host_permissions": [
+    "https://api.rolimons.com/items/v2/itemdetails",
+    "https://api.rolimons.com/items/v3/itemdetails"
+  ]
+}
