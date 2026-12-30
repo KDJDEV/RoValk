@@ -1,42 +1,28 @@
-function getReactFiber(element) {
-    const fiberKey = Object.keys(element).find(key =>
-        key.startsWith("__reactFiber$")
-    );
-    return fiberKey ? element[fiberKey] : null;
-}
-
-function getTradeRowProps(row) {
-    let fiber = getReactFiber(row);
-    let hops = 0;
-
-    while (fiber && hops++ <= 8) {
-        const props = fiber.memoizedProps;
-
-        if (
-            props &&
-            props.trade &&
-            props.trade.id != null &&
-            props.trade.user &&
-            typeof props.onClick === "function"
-        ) {
-            return props;
-        }
-
-        fiber = fiber.return;
+(() => {
+  // React keeps the copy ID on the item, not on the catalog link.
+  function propsFor(element, key) {
+    const keyName = Object.keys(element).find((name) => name.startsWith("__reactFiber$"));
+    let fiber = element[keyName];
+    for (let i = 0; fiber && i < 16; i++, fiber = fiber.return) {
+      const props = fiber.memoizedProps;
+      if (props?.[key]) return props[key];
     }
+  }
 
-    return null;
-}
-
-document.addEventListener("addTradeIdToRow", function () {
-    document.querySelectorAll(".trade-row").forEach(row => {
-        const props = getTradeRowProps(row);
-        const tradeId = Number(props?.trade?.id);
-
-        if (Number.isInteger(tradeId) && tradeId > 0) {
-            row.setAttribute("rolimonsTradeId", String(tradeId));
-        } else {
-            row.removeAttribute("rolimonsTradeId");
-        }
-    });
-});
+  document.addEventListener("rovalk:trade-data", () => {
+    for (const row of document.querySelectorAll(".trade-row")) {
+      const id = propsFor(row, "trade")?.id;
+      if (id) row.setAttribute("rolimonsTradeId", id);
+      else row.removeAttribute("rolimonsTradeId");
+    }
+    for (const card of document.querySelectorAll(".item-card-container")) {
+      const item = propsFor(card, "item");
+      const id = item?.collectibleItemInstanceId;
+      if (id) card.dataset.rovalkCopy = id;
+      else delete card.dataset.rovalkCopy;
+      const offer = card.closest(".trade-list-detail-offer");
+      const gross = offer && propsFor(card, "offer")?.robux;
+      if (offer && Number.isInteger(gross)) offer.dataset.rovalkGross = gross;
+    }
+  });
+})();

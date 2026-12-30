@@ -3,6 +3,7 @@
 /.parcel-cache
 /.vscode
 /dist.zip
-/.yarn
+/.yarn/*
+!/.yarn/releases/
 /rolimonsExtension.code-workspace
 

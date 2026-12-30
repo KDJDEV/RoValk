@@ -1,140 +1,113 @@
-import * as utilities from "./utilities.js";
+import { developerLog } from "./utilities.js";
+import { alertMessage, openTrade, sendAlert, settings } from "./tradeNotifications.js";
 
-chrome.runtime.onMessage.addListener(
-    function (request, sender, sendResponse) {
-        if (request === "getTradeListData") {
-            (async () => {
-                sendResponse(await utilities.getOption("cachedTrades"));
-            })();
-            return true;
-        }
-    }
-);
+function registerClicks() {
+  const clicks = chrome.notifications?.onClicked;
+  if (clicks && !clicks.hasListener(openTrade)) clicks.addListener(openTrade);
+}
+registerClicks();
+chrome.permissions.onAdded.addListener(registerClicks);
 
-const delayInMinutes = 0;
-const periodInMinutes = 1;
-chrome.alarms.create("cachingSystem", {
-    delayInMinutes,
-    periodInMinutes
-});
+const alarm = "cachingSystem";
+async function ensureAlarm() {
+  if (!(await chrome.alarms.get(alarm))) {
+    await chrome.alarms.create(alarm, { delayInMinutes: 0, periodInMinutes: 1 });
+  }
+}
+ensureAlarm();
+chrome.runtime.onStartup.addListener(ensureAlarm);
 
-async function notifyTrade(trade, tradeType) {
-    let message;
-    switch (tradeType) {
-        case "inbound":
-            const inboundNotificationsEnabled = await utilities.getOption("Inbound Trade Notifications");
-            if (!inboundNotificationsEnabled) return;
-            message = `Trade received from ${trade.user.displayName}`;
-            break;
-        case "inactive":
-            const declinedNotificationsEnabled = await utilities.getOption("Declined Trade Notifications");
-            if (!declinedNotificationsEnabled) return;
-            message = `Trade sent to ${trade.user.displayName} has been declined`;
-            break;
-        case "completed":
-            const completedNotificationsEnabled = await utilities.getOption("Completed Trade Notifications");
-            if (!completedNotificationsEnabled) return;
-            message = `Trade sent to ${trade.user.displayName} has been accepted`;
-            break;
-        default:
-            return;
-    }
-    const thumbnailResponse = await fetch(`https://thumbnails.roblox.com/v1/users/avatar-headshot?userIds=${trade.user.id}&size=48x48&format=Png&isCircular=true`, { credentials: 'include' });
-    const thumbnailData = await thumbnailResponse.json();
-    let iconURL = "assets/logo128.png"
-    if (thumbnailData) {
-        iconURL = thumbnailData.data[0].imageUrl
-    }
-    chrome.notifications.create("rovalkTradeNotification" + String(trade.id), {
-        type: 'basic',
-        iconUrl: iconURL,
-        title: 'RoValk Trade Notification',
-        message: message,
-        priority: 2
-    });
-    tryAddOnClickedListener();
+async function getJSON(url) {
+  const response = await fetch(url, { credentials: "include" });
+  if (!response.ok) throw new Error("Roblox returned " + response.status);
+  return response.json();
 }
 
-function tryAddOnClickedListener() {
-    chrome.permissions.contains({
-        permissions: ['notifications'],
-    }, (result) => {
-        if (result) {
-            chrome.notifications.onClicked.addListener(function (notificationId) {
-                if (notificationId.indexOf("rovalkTradeNotification")) {
-                    chrome.tabs.create({ url: "https://www.roblox.com/trades" });
-                }
-            });
-        }
-    });
-}
-tryAddOnClickedListener();
+const tradesURL = "https://trades.roblox.com/";
+const week = 7 * 24 * 60 * 60 * 1000;
 
-async function updateCachedTrades() {
-    const valuesOnTradeListsEnabled = await utilities.getOption("Values on Trade Lists");
-    if (!valuesOnTradeListsEnabled) return;
+async function pollTrades() {
+  const options = await chrome.storage.local.get(["Values on Trade Lists", ...Object.values(settings)]);
+  const showValues = options["Values on Trade Lists"];
+  const alerts =
+    Object.values(settings).some((key) => options[key]) &&
+    (await chrome.permissions.contains({ permissions: ["notifications"] }));
+  if (!showValues && !alerts) return;
 
-    let cachedTrades = await utilities.getOption("cachedTrades");
-    /*
-    getOption is here being used not to get an "option", but to get a piece of data saved in extension storage.
-    I could rename the getOption function to something more general like getFromStorage, but this is the only place in the extension where the function is not used for fetching an option, so I'm going to accept the minor naming confusion.
-    */
-    let tradesLoaded = 0;
-    let tradeTypeIndex = 0;
-    const tradeTypes = ["inbound", "outbound", "completed", "inactive"];
+  const { id } = await getJSON("https://users.roblox.com/v1/users/authenticated");
+  if (!id) return;
+  const now = Date.now();
+  const state = await chrome.storage.local.get(["tradeMonitor", "lastReset", "cachedTrades"]);
+  const monitor = state.tradeMonitor?.userId === id ? state.tradeMonitor : { userId: id, seen: {} };
+  const reset = state.tradeMonitor?.userId !== id || !state.lastReset || now - state.lastReset > week;
+  const cache = reset ? {} : (state.cachedTrades ?? {});
+  const pending = [];
 
-    async function loadTradeType(tradeType) {
-        const response = await fetch(`https://trades.roblox.com/v1/trades/${tradeType}?limit=100&sortOrder=Desc`, { credentials: "include" });
-        if (response.status !== 200) return;
-        const fetchedTrades = await response.json();
-
-        for (let i = 0; i < fetchedTrades.data.length; i++) {
-            const trade = fetchedTrades.data[i]
-            if (tradesLoaded < 20) { //maximum of 20 trades requested per minute
-                if (!(trade.id in cachedTrades) || (trade.status !== cachedTrades[trade.id].status)) {
-                    const previousTradeType = cachedTrades[trade.id]?.tradeType;
-                    const tradeFetchResponse = await fetch(`https://trades.roblox.com/v2/trades/${trade.id}`, { credentials: "include" });
-                    if (tradeFetchResponse.status !== 200) continue;
-                    tradeFetched = await tradeFetchResponse.json();
-                    cachedTrades[trade.id] = tradeFetched;
-                    cachedTrades[trade.id].tradeType = tradeType;
-                    if ((previousTradeType && previousTradeType !== tradeType) || (tradeType === "inbound" && new Date().getTime() - new Date(tradeFetched.created).getTime() < 1000 * 120))
-                        if ((tradeType !== "inactive") || previousTradeType === "outbound") { //make sure that we don't notify for trades that were inbound but then declined
-                            notifyTrade(trade, tradeType);
-                        }
-                    tradesLoaded++;
-                }
-            } else {
-                break;
+  // Detect changes from list summaries even when the details budget is exhausted.
+  for (const type of ["inbound", "outbound", "completed", "inactive"]) {
+    try {
+      const { data } = await getJSON(tradesURL + "v1/trades/" + type + "?limit=100&sortOrder=Desc");
+      for (const trade of data) {
+        const previous = monitor.seen[trade.id]?.type;
+        if (alerts && options[settings[type]]) {
+          const message = alertMessage(trade, type, previous, monitor.since ?? now - 120000);
+          if (message) {
+            try {
+              await sendAlert(trade.id, message);
+            } catch (error) {
+              developerLog("Trade notification failed", error);
+              continue;
             }
+          }
         }
-        utilities.setOption("cachedTrades", cachedTrades);
-        if (tradesLoaded <= 20 && tradeTypeIndex < 3) {
-            tradeTypeIndex++;
-            loadTradeType(tradeTypes[tradeTypeIndex]);
+        monitor.seen[trade.id] = { type, at: now };
+        const old = cache[trade.id];
+        if (showValues && (old?.status !== trade.status || old?.tradeType !== type)) {
+          pending.push({ trade, type });
         }
+      }
+      if (type === "inbound") monitor.since = now - 120000;
+    } catch (error) {
+      developerLog("Could not check " + type + " trades", error);
     }
-    loadTradeType(tradeTypes[tradeTypeIndex]);
+  }
+  for (const [key, entry] of Object.entries(monitor.seen)) {
+    if (now - entry.at > week) delete monitor.seen[key];
+  }
+  await chrome.storage.local.set({
+    tradeMonitor: monitor,
+    ...(reset && { cachedTrades: {}, lastReset: now }),
+  });
+
+  for (const { trade, type } of pending.slice(0, 20)) {
+    try {
+      const details = await getJSON(tradesURL + "v2/trades/" + trade.id);
+      if (details.participantBOffer?.user?.id === id) {
+        [details.participantAOffer, details.participantBOffer] = [
+          details.participantBOffer,
+          details.participantAOffer,
+        ];
+      }
+      cache[trade.id] = { ...details, tradeType: type };
+    } catch (error) {
+      developerLog("Could not load trade details", error);
+    }
+  }
+  if (pending.length) await chrome.storage.local.set({ cachedTrades: cache });
+  for (const tab of await chrome.tabs.query({})) {
+    chrome.tabs.sendMessage(tab.id, "Values").catch(() => {});
+  }
 }
 
-chrome.alarms.onAlarm.addListener(async function () {
-    const resp = await fetch("https://users.roblox.com/v1/users/authenticated", { credentials: "include" });
-    const respJSON = await resp.json();
-    const currentAuthUser = respJSON.id;
-    if (currentAuthUser !== undefined) {
-        let lastReset = await utilities.getOption("lastReset");
-        if (!lastReset || Date.now() - lastReset > 1000 * 60 * 60 * 24 * 7) { //if it's been at least a week since last reset
-            utilities.setOption("lastReset", Date.now());
-            utilities.setOption("cachedTrades", {});
-        }
-    }
-    updateCachedTrades();
-
-    chrome.tabs.query({}, function (tabs) {
-        tabs.forEach((tab) => {
-            chrome.tabs.sendMessage(tab.id, "Values", {}, () => {
-                chrome.runtime.lastError; //suppress error if tab does not have injected content script
-            });
-        })
-    });
+let polling = false;
+chrome.alarms.onAlarm.addListener(async (event) => {
+  if (event.name !== alarm || polling) return;
+  polling = true;
+  try {
+    await pollTrades();
+  } catch (error) {
+    developerLog("Trade check failed", error);
+  } finally {
+    polling = false;
+  }
 });

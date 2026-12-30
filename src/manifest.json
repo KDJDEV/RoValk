@@ -1,16 +1,11 @@
 {
   "manifest_version": 3,
   "name": "RoValk - The Roblox Trading Addon",
-  "version": "3.6.1",
+  "version": "3.6.2",
   "description": "The ultimate companion for Roblox traders, with numerous tools to improve the efficiency and profitability of trading limited items.",
   "short_name": "RoValk",
-  "permissions": [
-    "storage",
-    "alarms"
-  ],
-  "optional_permissions": [
-    "notifications"
-  ],
+  "permissions": ["storage", "alarms"],
+  "optional_permissions": ["notifications"],
   "icons": {
     "16": "assets/icons/logo16.png",
     "32": "assets/icons/logo32.png",
@@ -29,10 +24,20 @@
         "https://*.roblox.com/users/*/trade*",
         "https://*.roblox.com/*/users/*/trade*"
       ],
+      "world": "MAIN",
+      "run_at": "document_start",
+      "js": ["scripts/addTradeIdToRow.js"]
+    },
+    {
+      "matches": [
+        "https://*.roblox.com/trades*",
+        "https://*.roblox.com/*/trades*",
+        "https://*.roblox.com/users/*/trade*",
+        "https://*.roblox.com/*/users/*/trade*"
+      ],
       "run_at": "document_idle",
-      "js": [
-        "csTrade.js"
-      ]
+      "css": ["trade.css"],
+      "js": ["csTrade.js"]
     },
     {
       "matches": [
@@ -46,9 +51,7 @@
         "https://*.roblox.com/*/bundles*"
       ],
       "run_at": "document_idle",
-      "js": [
-        "csCatalog.js"
-      ]
+      "js": ["csCatalog.js"]
     },
     {
       "matches": [
@@ -58,9 +61,7 @@
         "https://*.roblox.com/*/users/*/inventory*"
       ],
       "run_at": "document_idle",
-      "js": [
-        "csUserProfile.js"
-      ]
+      "js": ["csUserProfile.js"]
     }
   ],
   "options_ui": {
@@ -69,17 +70,8 @@
   },
   "web_accessible_resources": [
     {
-      "resources": [
-        "assets/*",
-        "assets/icons/*",
-        "assets/roliBadges/*",
-        "elements/*",
-        "scripts/initTooltips.js",
-        "scripts/addTradeIdToRow.js"
-      ],
-      "matches": [
-        "https://*.roblox.com/*"
-      ]
+      "resources": ["assets/*", "assets/icons/*", "assets/roliBadges/*"],
+      "matches": ["https://*.roblox.com/*"]
     }
   ],
   "action": {

@@ -1,0 +1,10 @@
+/* Roblox's negative card margin overlaps the extra value row. */
+.trade-inventory-panel .item-cards > .trade-item-card:has(.item-card-price .valueSpan) {
+  margin-bottom: 6px !important;
+}
+
+/* Include the floated, two-line total in the offer's height. */
+.trades-container .robux-line:has(.valueSpan) {
+  display: flow-root;
+  height: auto;
+}
