@@ -37,12 +37,21 @@ async function loadPlayerData(userId) {
   return response.ok ? response.json() : null;
 }
 
+async function loadPlayerAssets(userId) {
+  const response = await fetch(`https://api.rolimons.com/players/v1/playerassets/${userId}`, {
+    headers: { "From-Extension": true },
+  });
+  return response.ok ? response.json() : null;
+}
+
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   let result;
   if (request === "getData" || request === "getDataPeriodic") {
     result = loadItemData(request === "getDataPeriodic");
   } else if (request?.title === "getUserProfileData") {
     result = loadPlayerData(request.userId);
+  } else if (request?.title === "getUserAssets") {
+    result = loadPlayerAssets(request.userId);
   } else {
     return;
   }

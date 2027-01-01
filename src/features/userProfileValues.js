@@ -28,28 +28,12 @@ async function updateUserProfileValues(userId) {
     const rolimonsData = utilities.getRolimonsData();
     let totalValue = 0;
     let totalRAP = 0;
-    for (const item of inventory) {
-      let itemId = item.assetId ?? item.bundleId ?? item.itemTarget?.targetId;
-      let itemType =
-        item.assetId === undefined && (item.bundleId !== undefined || item.itemTarget?.targetId !== undefined)
-          ? 2
-          : utilities.getItemTypeFromAssetData(item);
-
-      if (itemId === undefined) {
-        continue;
-      }
-
-      const directItemData = utilities.getItemData(parseInt(itemId), itemType, rolimonsData);
-      if (!directItemData && item?.name) {
-        const nameMatch = utilities.findRolimonsEntryByName(item.name);
-        if (nameMatch?.id !== undefined) {
-          itemId = nameMatch.id;
-          itemType = rolimonsData?.bundles?.[nameMatch.id] !== undefined ? 2 : 1;
-        }
-      }
-
-      totalValue += utilities.getValueOrRAP(parseInt(itemId), itemType, rolimonsData);
-      totalRAP += utilities.getRAP(parseInt(itemId), itemType, rolimonsData);
+    for (const [itemId, uaids] of Object.entries(inventory)) {
+      const count = uaids.length;
+      const value = utilities.getValueOrRAP(parseInt(itemId), 1, rolimonsData);
+      const rap = utilities.getRAP(parseInt(itemId), 1, rolimonsData);
+      if (value > 0) totalValue += value * count;
+      if (rap > 0) totalRAP += rap * count;
     }
     const totalValueElement = document.getElementById("totalValue");
     const totalRAPElement = document.getElementById("totalRAP");

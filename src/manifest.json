@@ -79,6 +79,7 @@
   },
   "host_permissions": [
     "https://api.rolimons.com/items/v2/itemdetails",
-    "https://api.rolimons.com/items/v3/itemdetails"
+    "https://api.rolimons.com/items/v3/itemdetails",
+    "https://api.rolimons.com/players/v1/playerassets/*"
   ]
 }
