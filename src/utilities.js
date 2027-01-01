@@ -30,12 +30,28 @@ export async function getData() {
     return await response.json();
   }
 
-  const v3Data = await fetchItemDetails("https://api.rolimons.com/items/v3/itemdetails");
-  const data = v3Data ?? (await fetchItemDetails("https://api.rolimons.com/items/v2/itemdetails"));
+  const [v3Result, v2Result] = await Promise.allSettled([
+    fetchItemDetails("https://api.rolimons.com/items/v3/itemdetails"),
+    fetchItemDetails("https://api.rolimons.com/items/v2/itemdetails"),
+  ]);
+  const v3Data = v3Result.status === "fulfilled" ? v3Result.value : null;
+  const v2Data = v2Result.status === "fulfilled" ? v2Result.value : null;
+  const data = v3Data ?? v2Data;
   if (!data) {
     return null;
   }
-  return normalizeItemDetailsData(data);
+  const normalized = normalizeItemDetailsData(data);
+  if (v3Data && v2Data?.items) {
+    // Some items in playerassets use an ID that v3 doesn't have (only v2 does), so add them here so they aren't skipped when totaling values.
+    for (const [itemId, itemData] of Object.entries(v2Data.items)) {
+      if (normalized.assets[itemId] === undefined) {
+        normalized.assets[itemId] = itemData;
+        normalized.items[getItemKey(1, itemId)] = itemData;
+        normalized.items[itemId] = itemData;
+      }
+    }
+  }
+  return normalized;
 }
 
 let rolimonsData;
@@ -145,7 +161,7 @@ function normalizeItemDetailsData(data) {
   const normalized = { ...data };
   const items = {};
 
-  const assets = data.assets ?? data?.rolimons?.items ?? {};
+  const assets = data.assets ?? data.items ?? data?.rolimons?.items ?? {};
   const bundles = data.bundles ?? {};
 
   Object.entries(assets).forEach(([itemId, itemData]) => {
@@ -349,26 +365,9 @@ export function calculateTimeEstimate(tradeCount, i) {
 }
 
 export async function getUserInventory(userId) {
-  let cursor;
-  let finished = false;
-  let inventory = [];
-  while (!finished) {
-    const url = `https://inventory.roblox.com/v1/users/${userId}/assets/collectibles?sortOrder=Desc&limit=100${cursor ? "&cursor=" + cursor : ""}`;
-
-    const response = await fetch(url, { credentials: "include" });
-
-    if (response.status === 200) {
-      const inventoryData = await response.json();
-      inventory = inventory.concat(inventoryData.data);
-      cursor = inventoryData.nextPageCursor;
-      if (cursor === null) {
-        finished = true;
-      }
-    } else {
-      return false;
-    }
-  }
-  return inventory;
+  const inventory = await chrome.runtime.sendMessage({ title: "getUserAssets", userId });
+  if (!inventory?.success || inventory.playerPrivacyEnabled) return false;
+  return inventory.playerAssets;
 }
 
 export async function getAuthenticatedUserId() {
